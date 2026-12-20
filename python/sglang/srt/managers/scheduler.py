@@ -25,6 +25,7 @@ from collections import deque
 from contextlib import ExitStack, contextmanager, nullcontext
 from functools import partial
 from http import HTTPStatus
+from time import monotonic_ns
 from typing import (
     TYPE_CHECKING,
     Any,
@@ -2350,7 +2351,7 @@ class Scheduler(
             and get_parallel().attn_cp_rank == 0
         ):
             local_reqs = self._poll_timeout_aborts()
-        recv_start_ns = time.monotonic_ns()
+        recv_start_ns = monotonic_ns()
         received_reqs = self.request_receiver.recv_requests(local_reqs=local_reqs)
         recv_reqs = self.pause_state.take_inputs(
             received_reqs, stop_at_pause=stop_at_pause
@@ -5088,7 +5089,7 @@ class Scheduler(
         """The bookkeeping of every step launch, before its forward is issued.
         Returns the unified pool's launch record, which the step's result
         carries to `_on_step_processed`."""
-        self.metrics_reporter.record_scheduler_active(time.monotonic_ns())
+        self.metrics_reporter.record_scheduler_active(monotonic_ns())
         self.forward_ct += 1
         batch.forward_iter = self.forward_ct
         batch.launch_ts = time.monotonic()
@@ -6044,7 +6045,7 @@ class Scheduler(
         # post-flush below.
         fully_idle = self.is_fully_idle()
         if not fully_idle:
-            self.metrics_reporter.record_scheduler_active(time.monotonic_ns())
+            self.metrics_reporter.record_scheduler_active(monotonic_ns())
             now = time.monotonic()
             if now - self._last_stall_publish_ts >= LOAD_STALL_REFRESH_S:
                 self._last_stall_publish_ts = now
@@ -6108,7 +6109,7 @@ class Scheduler(
         if self.is_fully_idle():
             self.metrics_reporter.record_scheduler_idle()
         else:
-            self.metrics_reporter.record_scheduler_active(time.monotonic_ns())
+            self.metrics_reporter.record_scheduler_active(monotonic_ns())
         # Paused loops skip on_idle; publish here so a pause-time flush_cache
         # (weight update) reaches KV-event routers before resume.
         self.kv_events_publisher.publish_kv_events()
