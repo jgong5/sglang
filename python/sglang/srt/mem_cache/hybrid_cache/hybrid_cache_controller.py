@@ -9,6 +9,7 @@ from array import array
 from dataclasses import dataclass, field, replace
 from enum import Enum, auto
 from queue import Empty, Queue
+from time import time_ns
 from typing import TYPE_CHECKING, Any, Callable, List, Optional
 
 import torch
@@ -87,7 +88,7 @@ def _synth_backup_trace_id(op_id: int) -> str:
     A backup does not belong to a request. Without a synthetic id, every op
     from the same backup thread would collapse to the caller-derived trace id.
     """
-    timestamp = time.time_ns()
+    timestamp = time_ns()
     low = (_host_salt() << 48) ^ (os.getpid() << 16) ^ (int(op_id) & 0xFFFF)
     raw = timestamp.to_bytes(8, "big") + (low & (2**64 - 1)).to_bytes(8, "big")
     return raw.hex()
