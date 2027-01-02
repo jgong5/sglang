@@ -107,7 +107,8 @@ _is_sm100_supported = is_cuda() and get_platform().is_sm100
 class DsV3MLA(DeepseekV2AttentionMLA):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-        if kwargs["rope_scaling"]:
+        # aiter's rotary embedding has no forward_cuda.
+        if kwargs["rope_scaling"] and hasattr(self.rotary_emb, "forward_cuda"):
             self.rotary_emb.forward = self.rotary_emb.forward_cuda
 
 
